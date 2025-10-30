@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.context.annotation.ComponentScan;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @SpringBootApplication
 @Configuration
@@ -16,8 +18,17 @@ import org.springframework.context.annotation.ComponentScan;
 @EnableJpaRepositories(basePackages = "com.taskapp.task_management_app.repository")
 public class TaskManagementAppApplication {
 
+	private static final Logger logger = LoggerFactory.getLogger(TaskManagementAppApplication.class);
+
 	public static void main(String[] args) {
-		SpringApplication.run(TaskManagementAppApplication.class, args);
+		logger.info("Starting Task Management Application...");
+		try {
+			SpringApplication.run(TaskManagementAppApplication.class, args);
+			logger.info("Task Management Application started successfully!");
+		} catch (Exception e) {
+			logger.error("Application failed to start: {}", e.getMessage());
+			throw e;
+		}
 	}
 
 }

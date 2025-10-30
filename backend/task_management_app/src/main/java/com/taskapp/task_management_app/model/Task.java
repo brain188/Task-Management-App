@@ -6,6 +6,9 @@ import java.time.LocalDateTime;
 
 import lombok.Data;
 
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+
 @Entity
 @Table(name = "tasks")
 @Data
@@ -21,10 +24,10 @@ public class Task {
     private String description;
 
     @Column(nullable = false)
-    private String status = "TODO";
+    private String status;
 
     @Column(nullable = false)
-    private String priority = "NORMAL";
+    private String priority;
 
     @Column(name = "due_date")
     private LocalDateTime dueDate;
@@ -38,10 +41,25 @@ public class Task {
     private Team team;
 
     @Column(name = "created_at")
-    private LocalDateTime createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt;
 
     @Column(name = "updated_at")
-    private LocalDateTime updatedAt = LocalDateTime.now();
+    private LocalDateTime updatedAt;
 
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+        if (status == null) {
+            status = "TODO";
+        }
+        if (priority == null) {
+            priority = "NORMAL";
+        }
+    }
 
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

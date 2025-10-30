@@ -30,7 +30,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui/**",
                                         "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/**",
+                                        "/api/teams/**",
+                                        "/api/tasks/**",
+                                        "/api/projects/**",
+                                        "/api/comments/**",
+                                        "/api/attachments/**",
+                                        "/api/chats/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

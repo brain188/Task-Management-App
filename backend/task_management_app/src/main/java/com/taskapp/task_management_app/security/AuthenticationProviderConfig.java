@@ -27,16 +27,7 @@ public class AuthenticationProviderConfig {
         authProvider.setPasswordEncoder(passwordEncoder()); 
         return authProvider;
     }
-
-    // // @SuppressWarnings("deprecation")
-    // @Bean
-    // public AuthenticationProvider authenticationProvider() {
-    //     DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-    //     authProvider.setUserDetailsService(userDetailsService);
-    //     authProvider.setPasswordEncoder(passwordEncoder());
-    //     return authProvider;
-    // }
-
+    
     // Performs authentication operations
      @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {

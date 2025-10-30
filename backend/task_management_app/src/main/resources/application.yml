@@ -29,6 +29,18 @@ spring:
 
   webjars:
     enabled: false
+
+logging:
+  level:
+    "[com.taskapp.task_management_app]": INFO
+    "[org.springframework.security]": DEBUG
+    "[org.springframework.web]": DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/task_management_app.log
+
 server:
   port: 8082
 

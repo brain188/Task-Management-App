@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
-public class TaskService {
+public class TaskService extends BaseService {
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
@@ -39,6 +39,7 @@ public class TaskService {
 
     public TaskDto createTask(TaskRequest request) {
         User currentUser = getCurrentUser();
+        logger.info("User '{}' is creating a new task '{}'", currentUser.getUsername(), request.getTitle());
 
         Task task = new Task();
         task.setTitle(request.getTitle());
@@ -50,33 +51,48 @@ public class TaskService {
         
         if (request.getTeamId() != null) {
             task.setTeam(teamRepository.findById(request.getTeamId())
-                    .orElseThrow(() -> new RuntimeException("Team not found")));
+                    .orElseThrow(() -> {
+                        logger.error("Team not found with ID {}", request.getTeamId());
+                        return new RuntimeException("Team not found");
+                    }));
         }
         task = taskRepository.save(task);
+        logger.debug("Task '{}' saved successfully with ID {}", task.getTitle(), task.getId());
 
         if (request.getAssignedUserIds() != null) {
             for (Long userId : request.getAssignedUserIds()) {
                 User user = userRepository.findById(userId)
-                        .orElseThrow(() -> new RuntimeException(" Assigned user not found"));
+                        .orElseThrow(() -> {
+                            logger.error("Assigned user not found with ID {}", userId);
+                            return new RuntimeException("Assigned user not found");
+                        });
                 UserTask userTask = new UserTask();
                 userTask.setUser(user);
                 userTask.setTask(task);
                 userTaskRepository.save(userTask);
+                logger.debug("Assigned user '{}' to task '{}'", user.getUsername(), task.getTitle());
             }
         }
 
         TaskDto dto = mapToDto(task);
         broadcastUpdate(dto);
+        logger.info("Task '{}' created successfully by '{}'", task.getTitle(), currentUser.getUsername());
         return dto;
     }
 
     public TaskDto getTask(Long id) {
+        logger.info("Fetching task with ID {}", id);
         Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Task not found"));
+                .orElseThrow(() -> {
+                    logger.error("Task with ID {} not found", id);
+                    return new RuntimeException("Task not found");
+                });
         return mapToDto(task);
     }
 
     public Page<TaskDto> getAllTasks(Pageable pageable, String status, Long teamId, Long assignedUserId) {
+        logger.info("Fetching all tasks (filters - status: {}, teamId: {}, assignedUserId: {})",
+                status, teamId, assignedUserId);
         if (assignedUserId != null) {
             return taskRepository.findByAssignedUser(assignedUserId, pageable).map(this::mapToDto);
         }
@@ -84,8 +100,12 @@ public class TaskService {
     }
 
     public TaskDto updateTask(Long id, TaskRequest request) {
+        logger.info("Updating task with ID {}", id);
         Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Task not found"));
+                .orElseThrow(() -> {
+                    logger.error("Task with ID {} not found", id);
+                    return new RuntimeException("Task not found");
+                });
 
         if (request.getTitle() != null) task.setTitle(request.getTitle());
         if (request.getDescription() != null) task.setDescription(request.getDescription());
@@ -103,7 +123,10 @@ public class TaskService {
             userTaskRepository.deleteByTask(task);
             for (Long userId : request.getAssignedUserIds()) {
                 User user = userRepository.findById(userId)
-                        .orElseThrow(() -> new RuntimeException("Assigned user not found"));
+                        .orElseThrow(() -> {
+                            logger.error("Assigned user not found with ID {}", userId);
+                            return new RuntimeException("Assigned user not found");
+                        });
                 UserTask userTask = new UserTask();
                 userTask.setUser(user);
                 userTask.setTask(task);
@@ -113,16 +136,22 @@ public class TaskService {
 
         TaskDto dto = mapToDto(task);
         broadcastUpdate(dto);
+        logger.info("Task with ID {} updated successfully", id);
         return dto;
     }
 
     public void deleteTask(Long id) {
+        logger.warn("Attempting to delete task with ID {}", id);
         Task task = taskRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Task not found"));
+                .orElseThrow(() -> {
+                    logger.error("Task with ID {} not found", id);
+                    return new RuntimeException("Task not found");
+                });
         taskRepository.delete(task);
         TaskDto dto = mapToDto(task);
         dto.setStatus("DELETED");
         broadcastUpdate(dto);
+        logger.info("Task with ID {} deleted successfully", id);
     }
 
     private TaskDto mapToDto(Task task) {
@@ -146,11 +175,13 @@ public class TaskService {
     }
 
     private void broadcastUpdate(TaskDto dto) {
+        logger.debug("Broadcasting task update for task ID {}", dto.getId());
         messagingTemplate.convertAndSend("/topic/tasks", dto);
     }
 
     private User getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        logger.debug("Fetching current authenticated user: {}", username);
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Current user not found"));
     }

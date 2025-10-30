@@ -14,7 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/comment")
+@RequestMapping("/api/comments")
 @Tag(name = "Comments", description = "Endpoints for managing comments on tasks")
 @SecurityRequirement(name = "bearerAuth")
 public class CommentController {

@@ -3,6 +3,8 @@ package com.taskapp.task_management_app.controller;
 import com.taskapp.task_management_app.dto.TaskDto;
 import com.taskapp.task_management_app.dto.TaskRequest;
 import com.taskapp.task_management_app.service.TaskService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/tasks")
 public class TaskController {
 
+    private static final Logger logger = LoggerFactory.getLogger(TaskController.class);
+
     private final TaskService taskService;
 
     public TaskController(TaskService taskService) {
@@ -39,7 +43,15 @@ public class TaskController {
     )
     @PostMapping
     public ResponseEntity<TaskDto> createTask(@RequestBody TaskRequest request) {
-        return ResponseEntity.ok(taskService.createTask(request));
+        logger.info("Creating task with title: {}", request.getTitle());
+        try {
+            TaskDto task = taskService.createTask(request);
+            logger.info("Task created successfully with ID: {}", task.getId());
+            return ResponseEntity.ok(task);
+        } catch (Exception e) {
+            logger.error("Error creating task: {}", request.getTitle(), e);
+            throw e;
+        }
     }
 
     @Operation(
@@ -53,10 +65,18 @@ public class TaskController {
     )
     @GetMapping("/{id}")
     public ResponseEntity<TaskDto> getTask(@PathVariable Long id) {
-        return ResponseEntity.ok(taskService.getTask(id));
+        logger.info("Fetching task with ID: {}", id);
+        try {
+            TaskDto task = taskService.getTask(id);
+            logger.info("Task found: {}", task.getTitle());
+            return ResponseEntity.ok(task);
+        } catch (Exception e) {
+            logger.error("Task with ID {} not found", id, e);
+            throw e;
+        }
     }
 
-     @Operation(
+    @Operation(
             summary = "Get all tasks",
             description = "Retrieve all tasks with optional filters (status, teamId, assignedUserId).",
             responses = {
@@ -68,7 +88,15 @@ public class TaskController {
                                                 @Parameter(description = "Filter tasks by status") @RequestParam(required = false) String status,
                                                 @Parameter(description = "Filter tasks by team ID")@RequestParam(required = false) Long teamId,
                                                 @Parameter(description = "Filter tasks by assigned user ID")@RequestParam(required = false) Long assignedUserId) {
-        return ResponseEntity.ok(taskService.getAllTasks(pageable, status, teamId, assignedUserId));
+        logger.info("Fetching all tasks with filters - status: {}, teamId: {}, assignedUserId: {}", status, teamId, assignedUserId);
+        Page<TaskDto> tasks = taskService.getAllTasks(pageable, status, teamId, assignedUserId);
+
+        if (tasks == null || tasks.isEmpty()) {
+            logger.warn("No tasks found or null returned by service");
+            return ResponseEntity.noContent().build();
+        }
+        logger.info("Retrieved {} tasks", tasks.getTotalElements());
+        return ResponseEntity.ok(tasks);
     }
 
     @Operation(
@@ -81,9 +109,16 @@ public class TaskController {
             }
     )
     @PutMapping("/{id}")
-    public ResponseEntity<TaskDto> updateTask(@PathVariable Long id,
-                                            @RequestBody TaskRequest request) {
-        return ResponseEntity.ok(taskService.updateTask(id, request));
+    public ResponseEntity<TaskDto> updateTask(@PathVariable Long id, @RequestBody TaskRequest request) {
+        logger.info("Updating task ID: {}", id);
+        try {
+            TaskDto updatedTask = taskService.updateTask(id, request);
+            logger.info("Task ID {} updated successfully", id);
+            return ResponseEntity.ok(updatedTask);
+        } catch (Exception e) {
+            logger.error("Error updating task ID: {}", id, e);
+            throw e;
+        }
     }
 
     @Operation(
@@ -96,7 +131,14 @@ public class TaskController {
     )
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        taskService.deleteTask(id);
-        return ResponseEntity.noContent().build();
+        logger.warn("Deleting task with ID: {}", id);
+        try {
+            taskService.deleteTask(id);
+            logger.info("Task ID {} deleted successfully", id);
+            return ResponseEntity.noContent().build();
+        } catch (Exception e) {
+            logger.error("Error deleting task ID: {}", id, e);
+            throw e;
+        }
     }
 }

@@ -15,4 +15,16 @@ public class TaskRequest {
     private Long teamId;
     private List<Long> assignedUserIds;
 
+    public TaskRequest() {}
+
+    public TaskRequest(String title, String description, String status, String priority, LocalDateTime dueDate, List<Long> assignedUserIds, Long teamId) {
+        this.title = title;
+        this.description = description;
+        this.status = status;
+        this.priority = priority;
+        this.dueDate = dueDate;
+        this.teamId = teamId;
+        this.assignedUserIds = assignedUserIds;
+    }
+
 }

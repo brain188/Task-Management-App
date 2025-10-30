@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
-public class AuthService {
+public class AuthService extends BaseService {
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -37,10 +37,14 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
+        logger.info("Attempting to register user: {}", request.getUsername());
+
         if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+            logger.warn("Registration failed - username '{}' already exists", request.getUsername());
             throw new RuntimeException("Username already exists");
         }
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            logger.warn("Registration failed - email '{}' already exists", request.getEmail());
             throw new RuntimeException("Email already exists");
         }
 
@@ -53,13 +57,19 @@ public class AuthService {
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
 
+        // cleanup any existing refresh tokens
+        refreshTokenRepository.deleteByUser(user);
+
         String accessToken = jwtUtils.generateAccessToken((UserDetails) user);
         String refreshToken = createRefreshToken(user);
 
+        logger.info("User '{}' registered successfully", request.getUsername());
         return new AuthResponse(accessToken, refreshToken);
     }
 
     public AuthResponse login(AuthRequest request) {
+        logger.info("User '{}' attempting to log in", request.getUsername());
+        
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
         );
@@ -71,20 +81,27 @@ public class AuthService {
         refreshTokenRepository.deleteByUser(user);
         String refreshToken = createRefreshToken(user);
 
+        logger.info("User '{}' logged in successfully", request.getUsername());
         return new AuthResponse(accessToken, refreshToken);
     }
 
     public AuthResponse refreshToken(String refreshToken) {
+        logger.info("Refreshing access token using refresh token");
+
         RefreshToken token = refreshTokenRepository.findByToken(refreshToken)
-                .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
+                .orElseThrow(() -> {
+                    logger.error("Invalid refresh token: {}", refreshToken);
+                    return new RuntimeException("Invalid refresh token");
+                });
 
         if (token.getExpiryDate().isBefore(LocalDateTime.now())) {
             refreshTokenRepository.delete(token);
+            logger.warn("Refresh token expired for user '{}'", token.getUser().getUsername());
             throw new RuntimeException("Refresh token expired");
         }
 
         String accessToken = jwtUtils.generateAccessToken((UserDetails) token.getUser());
-
+        logger.info("Access token refreshed successfully for user '{}'", token.getUser().getUsername());
         return new AuthResponse(accessToken, refreshToken);
     }
 
@@ -94,6 +111,8 @@ public class AuthService {
         refreshToken.setToken(UUID.randomUUID().toString());
         refreshToken.setExpiryDate(LocalDateTime.now().plusSeconds(jwtUtils.getRefreshExpiration() / 1000));
         refreshTokenRepository.save(refreshToken);
+
+        logger.debug("New refresh token created for user '{}'", user.getUsername());
         return refreshToken.getToken();
     }
 
